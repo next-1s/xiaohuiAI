@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>股票筛选助手</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #F5F5F5;
+            color: #333333;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background-color: #1E88E5;
+            color: white;
+            padding: 15px 0;
+            text-align: center;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            font-size: 24px;
+        }
+        
+        .section {
+            background-color: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        h2 {
+            color: #1E88E5;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+        
+        .stock-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 15px;
+        }
+        
+        .stock-item {
+            border: 1px solid #E0E0E0;
+            border-radius: 8px;
+            padding: 15px;
+            transition: all 0.3s ease;
+        }
+        
+        .stock-item:hover {
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            transform: translateY(-2px);
+        }
+        
+        .stock-name {
+            font-weight: bold;
+            font-size: 16px;
+            margin-bottom: 5px;
+        }
+        
+        .stock-code {
+            font-size: 12px;
+            color: #757575;
+            margin-bottom: 10px;
+        }
+        
+        .stock-price {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .stock-change {
+            font-size: 14px;
+            font-weight: bold;
+        }
+        
+        .stock-change.positive {
+            color: #F44336;
+        }
+        
+        .stock-change.negative {
+            color: #4CAF50;
+        }
+        
+        .stock-volume {
+            font-size: 12px;
+            color: #757575;
+            margin-top: 10px;
+        }
+        
+        .filter-section {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .filter-group {
+            flex: 1;
+            min-width: 200px;
+        }
+        
+        .filter-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        
+        .filter-group select,
+        .filter-group input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #E0E0E0;
+            border-radius: 4px;
+        }
+        
+        .filter-button {
+            background-color: #1E88E5;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            align-self: flex-end;
+        }
+        
+        .filter-button:hover {
+            background-color: #1976D2;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #757575;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            
+            .stock-list {
+                grid-template-columns: 1fr;
+            }
+            
+            .filter-section {
+                flex-direction: column;
+            }
+            
+            .filter-button {
+                align-self: stretch;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>股票筛选助手</h1>
+        </header>
+        
+        <div class="section">
+            <h2>热门股票</h2>
+            <div id="hot-stocks" class="stock-list">
+                <div class="loading">加载中...</div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>股票筛选</h2>
+            <div class="filter-section">
+                <div class="filter-group">
+                    <label for="industry">行业</label>
+                    <select id="industry">
+                        <option value="">全部行业</option>
+                        <option value="银行">银行</option>
+                        <option value="科技">科技</option>
+                        <option value="医药">医药</option>
+                        <option value="消费">消费</option>
+                        <option value="能源">能源</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="price-range">价格范围</label>
+                    <input type="text" id="price-range" placeholder="例如: 0-100">
+                </div>
+                <div class="filter-group">
+                    <label for="change-range">涨跌幅范围</label>
+                    <input type="text" id="change-range" placeholder="例如: -5-10">
+                </div>
+                <button class="filter-button" onclick="filterStocks()">筛选</button>
+            </div>
+            <div id="filter-results" class="stock-list">
+                <div class="loading">设置筛选条件后点击筛选按钮</div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 模拟股票数据
+        const mockStocks = [
+            { code: "600000", name: "浦发银行", industry: "银行", price: 10.5, change: 0.5, changePercent: 5.0, volume: 10000000 },
+            { code: "600519", name: "贵州茅台", industry: "消费", price: 1800.0, change: 20.0, changePercent: 1.12, volume: 500000 },
+            { code: "000001", name: "平安银行", industry: "银行", price: 15.6, change: -0.3, changePercent: -1.89, volume: 8000000 },
+            { code: "000977", name: "浪潮信息", industry: "科技", price: 25.8, change: 1.2, changePercent: 4.88, volume: 12000000 },
+            { code: "601318", name: "中国平安", industry: "金融", price: 45.2, change: -0.8, changePercent: -1.74, volume: 6000000 },
+            { code: "300750", name: "宁德时代", industry: "科技", price: 200.5, change: 5.0, changePercent: 2.56, volume: 3000000 }
+        ];
+        
+        // 页面加载完成后显示热门股票
+        document.addEventListener('DOMContentLoaded', function() {
+            displayStocks('hot-stocks', mockStocks);
+        });
+        
+        // 显示股票列表
+        function displayStocks(containerId, stocks) {
+            const container = document.getElementById(containerId);
+            if (stocks.length === 0) {
+                container.innerHTML = '<div class="loading">没有找到符合条件的股票</div>';
+                return;
+            }
+            
+            container.innerHTML = stocks.map(stock => `
+                <div class="stock-item">
+                    <div class="stock-name">${stock.name}</div>
+                    <div class="stock-code">${stock.code}</div>
+                    <div class="stock-price">¥${stock.price.toFixed(2)}</div>
+                    <div class="stock-change ${stock.change >= 0 ? 'positive' : 'negative'}">
+                        ${stock.change >= 0 ? '+' : ''}${stock.change.toFixed(2)} (${stock.changePercent >= 0 ? '+' : ''}${stock.changePercent.toFixed(2)}%)
+                    </div>
+                    <div class="stock-volume">成交量: ${(stock.volume / 10000).toFixed(2)}万</div>
+                </div>
+            `).join('');
+        }
+        
+        // 筛选股票
+        function filterStocks() {
+            const industry = document.getElementById('industry').value;
+            const priceRange = document.getElementById('price-range').value;
+            const changeRange = document.getElementById('change-range').value;
+            
+            let filteredStocks = [...mockStocks];
+            
+            // 行业筛选
+            if (industry) {
+                filteredStocks = filteredStocks.filter(stock => stock.industry === industry);
+            }
+            
+            // 价格范围筛选
+            if (priceRange) {
+                const [min, max] = priceRange.split('-').map(Number);
+                filteredStocks = filteredStocks.filter(stock => 
+                    stock.price >= min && stock.price <= max
+                );
+            }
+            
+            // 涨跌幅范围筛选
+            if (changeRange) {
+                const [min, max] = changeRange.split('-').map(Number);
+                filteredStocks = filteredStocks.filter(stock => 
+                    stock.changePercent >= min && stock.changePercent <= max
+                );
+            }
+            
+            displayStocks('filter-results', filteredStocks);
+        }
+    </script>
+</body>
+</html>
